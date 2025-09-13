@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculadora de Média Ponderada ENEM</title>
+    <style>
+        /* Define as variáveis de cor para ambos os modos */
+        :root {
+            --accent-color: #b2a2ff; /* A cor roxa que você enviou */
+            --accent-color-hover: #9a88ff;
+            --font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+            
+            /* Modo Claro (Padrão) */
+            --bg-color: #f4f7f9;
+            --card-bg-color: #ffffff;
+            --text-color: #222222;
+            --border-color: #dde1e4;
+            --input-bg-color: #fdfdfd;
+        }
+
+        /* Modo Escuro (Detectado automaticamente) */
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg-color: #121212;
+                --card-bg-color: #1e1e1e;
+                --text-color: #e0e0e0;
+                --border-color: #444444;
+                --input-bg-color: #2c2c2c;
+            }
+        }
+
+        /* Estilos Gerais */
+        body {
+            font-family: var(--font-family);
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        main {
+            background-color: var(--card-bg-color);
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+            max-width: 600px;
+            width: 100%;
+            transition: background-color 0.3s;
+        }
+
+        h1, h2 {
+            color: var(--accent-color);
+            text-align: center;
+        }
+        
+        h1 {
+            margin-top: 0;
+            border-bottom: 2px solid var(--accent-color);
+            padding-bottom: 10px;
+            margin-bottom: 25px;
+        }
+        
+        h2 {
+            margin-top: 40px;
+            font-size: 1.4em;
+        }
+
+        /* Tabela de Notas */
+        .grades-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 20px;
+        }
+
+        .grades-table th, .grades-table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .grades-table th {
+            font-weight: 600;
+        }
+
+        /* Inputs e Selects */
+        input[type="number"], select {
+            width: 90%;
+            padding: 10px;
+            border-radius: 6px;
+            border: 1px solid var(--border-color);
+            background-color: var(--input-bg-color);
+            color: var(--text-color);
+            font-size: 1em;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        input[type="number"]:focus, select:focus {
+            outline: none;
+            border-color: var(--accent-color);
+            box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-color) 25%, transparent);
+        }
+
+        /* Botões */
+        button {
+            display: block;
+            width: 100%;
+            padding: 15px;
+            font-size: 1.1em;
+            font-weight: bold;
+            color: #fff;
+            background-color: var(--accent-color);
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.1s;
+        }
+
+        button:hover {
+            background-color: var(--accent-color-hover);
+        }
+
+        button:active {
+            transform: scale(0.99);
+        }
+        
+        /* Seção de Resultados */
+        .result-section, .increase-section {
+            text-align: center;
+        }
+
+        #result-display {
+            background-color: color-mix(in srgb, var(--accent-color) 10%, var(--bg-color));
+            padding: 20px;
+            border-radius: 8px;
+            margin-top: 20px;
+            display: none; /* Começa escondido */
+        }
+
+        #result-display h3 {
+            margin: 0;
+            font-size: 1.2em;
+        }
+
+        #final-grade {
+            font-size: 2.5em;
+            font-weight: bold;
+            color: var(--accent-color);
+        }
+
+        /* Seção de Simulação */
+        .increase-controls {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+        
+        .increase-controls > div {
+            flex: 1;
+        }
+
+        #increase-result-display {
+            margin-top: 20px;
+            font-size: 1.1em;
+            padding: 15px;
+            background-color: color-mix(in srgb, var(--accent-color) 5%, var(--bg-color));
+            border-radius: 8px;
+            border-left: 5px solid var(--accent-color);
+            text-align: left;
+            display: none; /* Começa escondido */
+        }
+        
+        hr {
+            border: none;
+            border-top: 1px dashed var(--border-color);
+            margin: 40px 0;
+        }
+
+    </style>
+</head>
+<body>
+
+    <main>
+        <h1>Calculadora ENEM</h1>
+        <form id="enem-form">
+            <table class="grades-table">
+                <thead>
+                    <tr>
+                        <th>Área de Conhecimento</th>
+                        <th>Nota</th>
+                        <th>Peso</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><label for="grade-ch">Ciências Humanas (CH)</label></td>
+                        <td><input type="number" id="grade-ch" step="0.1" min="0" placeholder="Ex: 650.5"></td>
+                        <td><input type="number" id="weight-ch" step="0.5" min="0" placeholder="Ex: 2"></td>
+                    </tr>
+                    <tr>
+                        <td><label for="grade-cn">Ciências da Natureza (CN)</label></td>
+                        <td><input type="number" id="grade-cn" step="0.1" min="0" placeholder="Ex: 580.0"></td>
+                        <td><input type="number" id="weight-cn" step="0.5" min="0" placeholder="Ex: 3"></td>
+                    </tr>
+                    <tr>
+                        <td><label for="grade-mat">Matemática (MAT)</label></td>
+                        <td><input type="number" id="grade-mat" step="0.1" min="0" placeholder="Ex: 720.2"></td>
+                        <td><input type="number" id="weight-mat" step="0.5" min="0" placeholder="Ex: 4"></td>
+                    </tr>
+                    <tr>
+                        <td><label for="grade-ling">Linguagens (LING)</label></td>
+                        <td><input type="number" id="grade-ling" step="0.1" min="0" placeholder="Ex: 680.8"></td>
+                        <td><input type="number" id="weight-ling" step="0.5" min="0" placeholder="Ex: 2"></td>
+                    </tr>
+                    <tr>
+                        <td><label for="grade-red">Redação (RED)</label></td>
+                        <td><input type="number" id="grade-red" step="0.1" min="0" placeholder="Ex: 960.0"></td>
+                        <td><input type="number" id="weight-red" step="0.5" min="0" placeholder="Ex: 4"></td>
+                    </tr>
+                </tbody>
+            </table>
+            <button type="button" onclick="calculateAverage()">Calcular Média Final</button>
+        </form>
+
+        <div id="result-display" class="result-section">
+            <h3>Sua média ponderada final é:</h3>
+            <p id="final-grade">0.00</p>
+        </div>
+        
+        <hr>
+
+        <div class="increase-section">
+            <h2>Simulador de Aumento de Nota</h2>
+            <div class="increase-controls">
+                <div>
+                    <label for="increase-subject">Aumentar nota em:</label>
+                    <select id="increase-subject">
+                        <option value="ch">Ciências Humanas</option>
+                        <option value="cn">Ciências da Natureza</option>
+                        <option value="mat">Matemática</option>
+                        <option value="ling">Linguagens</option>
+                        <option value="red">Redação</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="increase-amount">Em quantos pontos?</label>
+                    <input type="number" id="increase-amount" value="10" step="1" min="0">
+                </div>
+            </div>
+            <button type="button" onclick="calculateIncrease()">Simular Aumento</button>
+            <div id="increase-result-display"></div>
+        </div>
+    </main>
+
+    <script>
+        const areas = ['ch', 'cn', 'mat', 'ling', 'red'];
+
+        function getInputs() {
+            const data = { grades: {}, weights: {} };
+            let totalWeight = 0;
+            
+            for (const area of areas) {
+                const grade = parseFloat(document.getElementById(`grade-${area}`).value) || 0;
+                const weight = parseFloat(document.getElementById(`weight-${area}`).value) || 0;
+                data.grades[area] = grade;
+                data.weights[area] = weight;
+                totalWeight += weight;
+            }
+            data.totalWeight = totalWeight;
+            return data;
+        }
+
+        function calculateAverage() {
+            const data = getInputs();
+            
+            if (data.totalWeight === 0) {
+                alert("Por favor, insira pelo menos um peso diferente de zero.");
+                return;
+            }
+
+            let totalWeightedScore = 0;
+            for (const area of areas) {
+                totalWeightedScore += data.grades[area] * data.weights[area];
+            }
+
+            const finalAverage = totalWeightedScore / data.totalWeight;
+
+            const resultDisplay = document.getElementById('result-display');
+            document.getElementById('final-grade').textContent = finalAverage.toFixed(2);
+            resultDisplay.style.display = 'block';
+            
+            return finalAverage;
+        }
+
+        function calculateIncrease() {
+            const originalAverage = calculateAverage();
+            if (originalAverage === undefined) return; // Sai se o cálculo original falhou
+
+            const data = getInputs();
+            if (data.totalWeight === 0) {
+                // A função calculateAverage já mostraria o alerta, mas é bom garantir.
+                return;
+            }
+
+            const subjectToIncrease = document.getElementById('increase-subject').value;
+            const increaseAmount = parseFloat(document.getElementById('increase-amount').value) || 0;
+            
+            // Cria uma cópia das notas para simulação
+            const newGrades = { ...data.grades };
+            newGrades[subjectToIncrease] += increaseAmount;
+            
+            let newTotalWeightedScore = 0;
+            for (const area of areas) {
+                newTotalWeightedScore += newGrades[area] * data.weights[area];
+            }
+            
+            const newFinalAverage = newTotalWeightedScore / data.totalWeight;
+            const difference = newFinalAverage - originalAverage;
+
+            const subjectName = document.querySelector(`#increase-subject option[value=${subjectToIncrease}]`).textContent;
+            const resultDisplay = document.getElementById('increase-result-display');
+            
+            resultDisplay.innerHTML = `
+                <p>Aumentando <strong>${increaseAmount}</strong> pontos em <strong>${subjectName}</strong>:</p>
+                <ul>
+                    <li>Sua nota final iria de <strong>${originalAverage.toFixed(2)}</strong> para <strong>${newFinalAverage.toFixed(2)}</strong>.</li>
+                    <li>Isso representa um aumento de <strong>${difference.toFixed(2)}</strong> pontos na média final.</li>
+                </ul>
+            `;
+            resultDisplay.style.display = 'block';
+        }
+    </script>
+</body>
+</html>
